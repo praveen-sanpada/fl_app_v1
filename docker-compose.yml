@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  # External MySQL Database (using provided credentials)
+  # mysql:
+  #   image: mysql:8.0
+  #   container_name: wonderful_app_mysql
+  #   restart: always
+  #   environment:
+  #     MYSQL_ROOT_PASSWORD: password
+  #     MYSQL_DATABASE: wonderful_app
+  #     MYSQL_USER: app_user
+  #     MYSQL_PASSWORD: app_password
+  #   ports:
+  #     - "3306:3306"
+  #   volumes:
+  #     - mysql_data:/var/lib/mysql
+  #     - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+  #   healthcheck:
+  #     test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+  #     timeout: 20s
+  #     retries: 10
+
+  # Backend API
+  backend:
+    build: ./backend
+    container_name: wonderful_app_backend
+    restart: always
+    environment:
+      DATABASE_URL: mysql+pymysql://cv_ml:pPAFNeIZhaccpCca@192.168.4.74:3306/cv3_ml
+      SECRET_KEY: your-production-secret-key-change-this
+      FRONTEND_URL: http://localhost:3000
+      DEBUG: "False"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Frontend React App
+  frontend:
+    build: ./frontend
+    container_name: wonderful_app_frontend
+    restart: always
+    environment:
+      REACT_APP_API_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+    depends_on:
+      - backend
+
+volumes:
